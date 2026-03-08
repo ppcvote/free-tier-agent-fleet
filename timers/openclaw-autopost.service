@@ -1,0 +1,7 @@
+[Unit]
+Description=OpenClaw Moltbook Auto-Post (Main Agent)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.openclaw/scripts/core/moltbook-autopost.sh
+TimeoutStartSec=300

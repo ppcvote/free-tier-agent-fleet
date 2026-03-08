@@ -1,0 +1,9 @@
+[Unit]
+Description=Auto-promote new blog posts (daily)
+
+[Timer]
+OnCalendar=*-*-* 14:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

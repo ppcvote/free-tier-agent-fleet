@@ -1,0 +1,7 @@
+[Unit]
+Description=OpenClaw Weekly Strategy Session
+
+[Service]
+Type=oneshot
+ExecStart=%h/.openclaw/scripts/operations/weekly-strategy.sh
+TimeoutStartSec=600

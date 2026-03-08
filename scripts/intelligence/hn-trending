@@ -1,0 +1,206 @@
+#!/bin/bash
+# =============================================================================
+# hn-trending -- Hacker News Top Stories Fetcher
+# Part of: Free Tier Agent Fleet Playbook
+#
+# Fetches top stories from Hacker News via the Firebase API.
+# Supports JSON output and keyword filtering.
+# Cost: Zero -- no API key needed, uses public Firebase API
+#
+# Dependencies:
+#   - curl, jq
+#
+# Usage:
+#   hn-trending                            # Human-readable output (top 15)
+#   hn-trending --json                     # JSON array output
+#   hn-trending --json --limit 30          # More stories
+#   hn-trending --filter "ai,rust,llm"     # Keyword filter (title match)
+#   hn-trending --filter tech              # Preset: tech keywords
+#   hn-trending --min-score 50             # Minimum score threshold
+#
+# Presets for --filter:
+#   tech    = ai, llm, gpt, agent, rust, python, typescript, saas, api, cloud
+#   startup = startup, founder, yc, funding, launch, pivot, revenue
+#   dev     = git, docker, linux, database, security, open source
+#
+# Output formats:
+#   Default:  "[score] Title (domain) -- N comments"
+#   --json:   [{"id":..., "title":..., "url":..., "score":..., ...}]
+#
+# Schedule: Use standalone or as input to research-chain.sh
+# =============================================================================
+set -euo pipefail
+
+# ---------------------------------------------------------------------------
+# Configuration
+# ---------------------------------------------------------------------------
+HN_API="https://hacker-news.firebaseio.com/v0"
+LIMIT=15
+JSON_OUTPUT=false
+FILTER=""
+MIN_SCORE=0
+
+# Filter presets
+PRESET_TECH="ai|llm|gpt|agent|rust|python|typescript|saas|api|cloud|ml|neural|model|deploy"
+PRESET_STARTUP="startup|founder|yc|funding|launch|pivot|revenue|growth|series|seed"
+PRESET_DEV="git|docker|linux|database|security|open.source|kubernetes|ci.cd|devops|testing"
+
+# ---------------------------------------------------------------------------
+# Logging (only in non-JSON mode)
+# ---------------------------------------------------------------------------
+log() {
+  if [[ "$JSON_OUTPUT" == "false" ]]; then
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" >&2
+  fi
+}
+
+warn() {
+  echo "[$(date '+%Y-%m-%d %H:%M:%S')] WARNING: $*" >&2
+}
+
+die() {
+  echo "[$(date '+%Y-%m-%d %H:%M:%S')] FATAL: $*" >&2
+  exit 1
+}
+
+# ---------------------------------------------------------------------------
+# Argument parsing
+# ---------------------------------------------------------------------------
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --json)       JSON_OUTPUT=true; shift ;;
+    --limit)      LIMIT="$2"; shift 2 ;;
+    --filter)     FILTER="$2"; shift 2 ;;
+    --min-score)  MIN_SCORE="$2"; shift 2 ;;
+    -h|--help)
+      echo "Usage: $(basename "$0") [--json] [--limit N] [--filter KEYWORDS|PRESET] [--min-score N]"
+      echo ""
+      echo "Presets for --filter: tech, startup, dev"
+      exit 0
+      ;;
+    *) die "Unknown argument: $1" ;;
+  esac
+done
+
+# Resolve filter presets
+case "$FILTER" in
+  tech)    FILTER="$PRESET_TECH" ;;
+  startup) FILTER="$PRESET_STARTUP" ;;
+  dev)     FILTER="$PRESET_DEV" ;;
+esac
+
+# ---------------------------------------------------------------------------
+# Fetch top story IDs
+# ---------------------------------------------------------------------------
+log "Fetching HN top stories..."
+
+TOP_IDS=$(curl -sS --max-time 10 "${HN_API}/topstories.json" 2>/dev/null) || \
+  die "Failed to fetch top stories from HN API"
+
+# Validate response
+if ! echo "$TOP_IDS" | jq '.' >/dev/null 2>&1; then
+  die "Invalid JSON response from HN API"
+fi
+
+# Take first N*2 IDs (we fetch more to account for filtering)
+FETCH_LIMIT=$((LIMIT * 2))
+if [[ "$FETCH_LIMIT" -lt 30 ]]; then
+  FETCH_LIMIT=30
+fi
+
+STORY_IDS=$(echo "$TOP_IDS" | jq ".[:$FETCH_LIMIT][]")
+
+log "Fetching details for top $FETCH_LIMIT stories..."
+
+# ---------------------------------------------------------------------------
+# Fetch individual story details
+# ---------------------------------------------------------------------------
+STORIES="[]"
+FETCHED=0
+
+for id in $STORY_IDS; do
+  story=$(curl -sS --max-time 5 "${HN_API}/item/${id}.json" 2>/dev/null) || {
+    warn "Failed to fetch story $id -- skipping"
+    continue
+  }
+
+  # Validate
+  if ! echo "$story" | jq '.id' >/dev/null 2>&1; then
+    continue
+  fi
+
+  # Extract fields
+  title=$(echo "$story" | jq -r '.title // empty')
+  score=$(echo "$story" | jq -r '.score // 0')
+  url=$(echo "$story" | jq -r '.url // empty')
+  comment_count=$(echo "$story" | jq -r '.descendants // 0')
+  author=$(echo "$story" | jq -r '.by // "unknown"')
+  story_time=$(echo "$story" | jq -r '.time // 0')
+
+  # Skip if below minimum score
+  if [[ "$score" -lt "$MIN_SCORE" ]]; then
+    continue
+  fi
+
+  # Apply keyword filter (case-insensitive title match)
+  if [[ -n "$FILTER" ]]; then
+    if ! echo "$title" | grep -qiE "$FILTER"; then
+      continue
+    fi
+  fi
+
+  # Extract domain from URL
+  domain=""
+  if [[ -n "$url" ]]; then
+    domain=$(echo "$url" | sed -E 's|https?://([^/]+).*|\1|' | sed 's/^www\.//')
+  fi
+
+  # Build story JSON object
+  story_json=$(jq -n \
+    --argjson id "$id" \
+    --arg title "$title" \
+    --arg url "$url" \
+    --argjson score "$score" \
+    --argjson comments "$comment_count" \
+    --arg author "$author" \
+    --arg domain "$domain" \
+    --argjson time "$story_time" \
+    '{id: $id, title: $title, url: $url, score: $score, comments: $comments, author: $author, domain: $domain, time: $time}')
+
+  STORIES=$(echo "$STORIES" | jq ". + [$story_json]")
+  FETCHED=$((FETCHED + 1))
+
+  if [[ "$FETCHED" -ge "$LIMIT" ]]; then
+    break
+  fi
+done
+
+log "Fetched $FETCHED stories (after filtering)"
+
+# ---------------------------------------------------------------------------
+# Output
+# ---------------------------------------------------------------------------
+if [[ "$FETCHED" -eq 0 ]]; then
+  if [[ "$JSON_OUTPUT" == "true" ]]; then
+    echo "[]"
+  else
+    echo "No stories found matching criteria."
+  fi
+  exit 0
+fi
+
+if [[ "$JSON_OUTPUT" == "true" ]]; then
+  # JSON output: sorted by score descending
+  echo "$STORIES" | jq 'sort_by(-.score)'
+else
+  # Human-readable output
+  echo ""
+  echo "=== HN Trending ($(date '+%Y-%m-%d %H:%M')) ==="
+  echo ""
+
+  echo "$STORIES" | jq -r 'sort_by(-.score) | .[] |
+    "  [\(.score)] \(.title)\(.domain | if . != "" then " (\(.))" else "" end) -- \(.comments) comments"'
+
+  echo ""
+  echo "--- $FETCHED stories | min score: $MIN_SCORE | filter: ${FILTER:-none} ---"
+fi

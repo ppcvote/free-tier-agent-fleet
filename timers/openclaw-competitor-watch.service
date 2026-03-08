@@ -1,0 +1,7 @@
+[Unit]
+Description=OpenClaw Competitor Intelligence Watch
+
+[Service]
+Type=oneshot
+ExecStart=%h/.openclaw/scripts/intelligence/competitor-watch.sh
+TimeoutStartSec=120

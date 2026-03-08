@@ -1,0 +1,38 @@
+{
+  "agents": {
+    "main": {
+      "name": "YourBrand",
+      "model": "google/gemini-2.5-flash",
+      "systemPrompt": "You are the CEO agent of [Your Company]. You handle brand content, strategic decisions, and thought leadership.",
+      "workspace": "workspace"
+    },
+    "social": {
+      "name": "SocialBot",
+      "model": "google/gemini-2.5-flash",
+      "systemPrompt": "You are the social media automation agent. You manage content distribution and engagement.",
+      "workspace": "workspace-social"
+    },
+    "security": {
+      "name": "SecurityBot",
+      "model": "google/gemini-2.5-flash",
+      "systemPrompt": "You are the security specialist agent. You handle security scanning and vulnerability analysis.",
+      "workspace": "workspace-security"
+    }
+  },
+  "gateway": {
+    "port": 18789,
+    "rateLimit": {
+      "requestsPerDay": 1500,
+      "requestsPerMinute": 15
+    }
+  },
+  "channels": {
+    "telegram": {
+      "accounts": {
+        "default": {
+          "botToken": "YOUR_TG_BOT_TOKEN"
+        }
+      }
+    }
+  }
+}

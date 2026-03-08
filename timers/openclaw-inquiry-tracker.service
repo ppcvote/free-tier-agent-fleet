@@ -1,0 +1,7 @@
+[Unit]
+Description=OpenClaw Inquiry Tracker
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/node %h/.openclaw/scripts/operations/inquiry-tracker.js
+TimeoutStartSec=120

@@ -1,0 +1,7 @@
+[Unit]
+Description=OpenClaw Reply Checker (conversation threading)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.openclaw/scripts/engagement/reply-checker.sh
+TimeoutStartSec=300

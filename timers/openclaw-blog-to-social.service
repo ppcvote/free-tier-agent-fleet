@@ -1,0 +1,7 @@
+[Unit]
+Description=OpenClaw Blog to Social Promoter
+
+[Service]
+Type=oneshot
+ExecStart=%h/.openclaw/scripts/engagement/blog-to-social.sh
+TimeoutStartSec=300

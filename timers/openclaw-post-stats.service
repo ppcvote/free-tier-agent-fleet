@@ -1,0 +1,7 @@
+[Unit]
+Description=OpenClaw Post Performance Tracker
+
+[Service]
+Type=oneshot
+ExecStart=%h/.openclaw/scripts/intelligence/post-stats.sh
+TimeoutStartSec=120

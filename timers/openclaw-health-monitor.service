@@ -1,0 +1,7 @@
+[Unit]
+Description=OpenClaw Health Monitor
+
+[Service]
+Type=oneshot
+ExecStart=%h/.openclaw/scripts/operations/health-monitor.sh
+TimeoutStartSec=120

@@ -1,0 +1,7 @@
+[Unit]
+Description=OpenClaw Research Chain (RSS + HN + Summarize)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.openclaw/scripts/intelligence/research-chain.sh
+TimeoutStartSec=600

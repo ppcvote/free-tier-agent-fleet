@@ -1,0 +1,22 @@
+# Secrets
+*.key
+*.pem
+service-account.json
+credentials.json
+!examples/credentials.json.example
+
+# Runtime data
+*.log
+data/
+logs/
+
+# Node
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
