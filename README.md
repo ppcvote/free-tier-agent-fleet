@@ -13,9 +13,12 @@ A complete playbook for running an autonomous multi-agent business on a single L
 | Monthly LLM cost | **$0** |
 | Monthly infra cost | ~$5 (Vercel hobby) |
 | Agents | 4 (CEO, Social, Security, Advisor) |
-| Scripts | 62 |
+| Scripts | 80+ |
 | Systemd timers | 25 |
 | Intelligence files | 19 |
+| Self-healing layers | 3 (detect → AI diagnose → human alert) |
+| Evolution modules | 7 (learning loop, dream cycle, arena, etc.) |
+| GPU inference | Ollama ultralab:7b on RTX 3060 Ti |
 
 ## Architecture
 
@@ -137,11 +140,25 @@ free-tier-agent-fleet/
 │   ├── engagement/
 │   │   ├── reply-checker.sh         # Auto-reply with threading
 │   │   └── blog-to-social.sh        # Auto-promote blog posts
-│   └── operations/
-│       ├── inquiry-tracker.js       # CRM pipeline tracking
-│       ├── lead-followup.js         # Auto-draft outreach
-│       ├── health-monitor.sh        # Endpoint monitoring
-│       └── weekly-strategy.sh       # AI strategy sessions
+│   ├── operations/
+│   │   ├── inquiry-tracker.js       # CRM pipeline tracking
+│   │   ├── lead-followup.js         # Auto-draft outreach
+│   │   ├── health-monitor.sh        # Endpoint monitoring
+│   │   └── weekly-strategy.sh       # AI strategy sessions
+│   ├── self-heal/                   # 🆕 3-tier autonomous healing
+│   │   ├── self-heal.sh             # Main sentinel (every 10 min)
+│   │   ├── predictive-ops.sh        # Anomaly trend detection
+│   │   ├── tg-commander.js          # Remote control via Telegram
+│   │   └── fixes/                   # 6 pre-written fix scripts
+│   ├── evolution/                   # 🆕 Self-improving intelligence
+│   │   ├── apply-strategy.js        # Closed-loop learning
+│   │   ├── dream-cycle.sh           # Idle GPU utilization
+│   │   ├── agent-arena.js           # Competitive evolution
+│   │   ├── quality-gate.sh          # Pre-publish scoring
+│   │   └── memory-consolidate.sh    # Weekly wisdom synthesis
+│   └── content-pipeline/            # 🆕 Cross-platform distribution
+│       ├── smart-post.sh            # Ollama → quality gate → publish
+│       └── devto-crosspost.cjs      # Auto cross-post to Dev.to
 ├── timers/                          # systemd timer + service files
 ├── examples/
 │   ├── openclaw.json.example        # Agent fleet config
@@ -280,6 +297,59 @@ Blogwatcher returned 30 new URLs, each triggering a summarize + analyze. 60 LLM 
 | Database | Firebase Firestore | Free tier |
 | Notifications | Telegram Bot API | Free |
 | **Total** | | **~$0-5/mo** |
+
+## Self-Healing System (NEW)
+
+3-tier autonomous healing — the fleet fixes itself before you even notice.
+
+```
+Every 10 min:
+  Layer 1 (Sentinel)  → Detect 6 issue types → run pre-written fix scripts
+  Layer 2 (Gemini)    → If fix fails → collect logs → ask Gemini for diagnosis
+  Layer 3 (TG Alert)  → Send problem + fix attempts + AI suggestion to human
+```
+
+**6 auto-fix scripts:**
+- `fix-ollama.sh` — restart Ollama + warm up model
+- `fix-gateway.sh` — kill stale processes + restart gateway
+- `fix-tg-polling.sh` — restart for TG long-polling stalls
+- `fix-disk-space.sh` — trim logs, clean temp, vacuum journal
+- `fix-failed-timers.sh` — reset failed systemd timer services
+- `fix-gemini-ratelimit.sh` — set 1-hour cooldown lock
+
+**Predictive ops** — collects 6 metrics every 10 min (rolling 144 samples = 24h), detects anomaly trends *before* they become outages: response time creep, disk fill projection, error rate spikes, memory pressure.
+
+**TG Commander** — 8 remote control commands via Telegram: `/status`, `/restart`, `/leads`, `/post`, `/dream`, `/heal`, `/arena`, `/weights`
+
+See [`scripts/self-heal/`](scripts/self-heal/) for all scripts.
+
+## Evolution Modules (NEW)
+
+The fleet doesn't just run — it gets smarter every week.
+
+### Closed-Loop Learning (`apply-strategy.js`)
+Analyzes post performance → calculates topic/language weights → writes strategy directives. The fleet automatically doubles down on what works and reduces what doesn't.
+
+### Dream Cycle (`dream-cycle.sh`)
+6x/day during off-peak hours, only when GPU is idle:
+1. Pre-generate draft posts for next day
+2. Competitor content analysis
+3. FAQ bank building from common questions
+4. Self-reflection and improvement notes
+
+### Agent Arena (`agent-arena.js`)
+Weekly competitive ranking: 60% engagement metrics + 40% Ollama quality review. Top performer gets more posting slots. Underperformer gets prompt mutation suggestions.
+
+### Quality Gate (`quality-gate.sh`)
+Ollama scores every post 1-10 before publishing. Score < 6 → blocked, saved to drafts for human review. Integrated into `smart-post.sh` automatically.
+
+### Memory Consolidation (`memory-consolidate.sh`)
+Weekly: reads all intelligence (arena scores, strategy weights, dream reflections, heal logs, performance data) → Ollama synthesizes into `WISDOM.md` → copies to all agent memory directories. Persistent intelligence across weeks.
+
+### Content Pipeline (`devto-crosspost.cjs`)
+Auto cross-post blog articles to Dev.to with canonical URLs pointing back to your site. One article per day, 40-day content drip with zero manual effort.
+
+See [`scripts/evolution/`](scripts/evolution/) and [`scripts/content-pipeline/`](scripts/content-pipeline/) for all scripts.
 
 ## Contributing
 
